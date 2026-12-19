@@ -34,13 +34,48 @@ use crate::ui::Shared;
 
 fn main() -> ExitCode {
     env_logger::Builder::from_env(env_logger::Env::default().default_filter_or("warn")).init();
+    // A GUI build has no console, so a fatal error must be shown and kept on
+    // disk or the window would just vanish. Panics abort in release builds;
+    // the hook runs before the abort.
+    std::panic::set_hook(Box::new(|info| report_fatal(&format!("internal error: {info}"))));
     match run() {
         Ok(()) => ExitCode::SUCCESS,
         Err(e) => {
-            log::error!("{e:#}");
-            eprintln!("ferrum: {e:#}");
+            report_fatal(&format!("{e:#}"));
             ExitCode::FAILURE
         }
+    }
+}
+
+/// Logs a fatal error, appends it to `crash.log` in the profile folder and,
+/// on Windows, shows it in a message box.
+fn report_fatal(message: &str) {
+    log::error!("{message}");
+    eprintln!("ferrum: {message}");
+    let log_path = directories::ProjectDirs::from("org", "Ferrum", "Ferrum").map(|d| d.data_dir().join("crash.log"));
+    if let Some(path) = &log_path {
+        use std::io::Write;
+        let stamp = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_secs())
+            .unwrap_or_default();
+        let _ = path.parent().map(std::fs::create_dir_all);
+        if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(path) {
+            let _ = writeln!(f, "[{stamp}] ferrum {}: {message}", env!("CARGO_PKG_VERSION"));
+        }
+    }
+    #[cfg(windows)]
+    {
+        let mut text = format!("Ferrum could not start.\n\n{message}");
+        if let Some(path) = &log_path {
+            text.push_str(&format!("\n\nDetails saved to:\n{}", path.display()));
+        }
+        let _ = rfd::MessageDialog::new()
+            .set_level(rfd::MessageLevel::Error)
+            .set_title("Ferrum")
+            .set_description(text)
+            .set_buttons(rfd::MessageButtons::Ok)
+            .show();
     }
 }
 

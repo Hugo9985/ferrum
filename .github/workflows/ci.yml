@@ -1,0 +1,66 @@
+name: CI
+
+# Tests on every push, and launches the Windows release build on a real
+# Windows desktop to check that it starts and stays open.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  windows-smoke:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Test
+        run: cargo test --locked
+
+      - name: Build
+        run: cargo build --release --locked
+
+      - name: Launch and keep running for 25 s
+        shell: pwsh
+        run: |
+          $data = Join-Path $env:APPDATA 'Ferrum\Ferrum\data'
+          Remove-Item -Recurse -Force (Join-Path $env:APPDATA 'Ferrum') -ErrorAction SilentlyContinue
+          $env:RUST_LOG = 'info'
+          $p = Start-Process -FilePath target\release\ferrum.exe -PassThru `
+            -RedirectStandardError ferrum-stderr.txt -RedirectStandardOutput ferrum-stdout.txt
+          Start-Sleep -Seconds 25
+
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+          [System.Drawing.Graphics]::FromImage($bmp).CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+          $bmp.Save("$PWD\ferrum-screenshot.png")
+
+          $alive = -not $p.HasExited
+          $crash = Join-Path $data 'crash.log'
+          $log = (Get-Content ferrum-stderr.txt -Raw -ErrorAction SilentlyContinue) + ''
+          if (Test-Path $crash) { $log += "`n--- crash.log ---`n" + (Get-Content $crash -Raw) }
+          if (-not $alive) { $log += "`n--- exit code: $($p.ExitCode) ---" }
+          if ($alive) { Stop-Process -Id $p.Id -Force }
+          $tail = ($log -split "`n" | Select-Object -Last 40) -join '%0A'
+          if ($alive -and -not (Test-Path $crash)) {
+            Write-Output "::notice title=Ferrum smoke test passed::$tail"
+          } else {
+            Write-Output "::error title=Ferrum exited or failed at startup::$tail"
+            exit 1
+          }
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: windows-smoke
+          path: |
+            ferrum-*.txt
+            ferrum-screenshot.png
