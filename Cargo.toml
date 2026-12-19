@@ -1,0 +1,48 @@
+[package]
+name = "ferrum"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.85"
+description = "A lightweight, hardened browser shell with a Proton-style UI, built on the system WebView"
+license = "MPL-2.0"
+
+[dependencies]
+adblock = { version = "0.13.9", default-features = false, features = ["embedded-domain-resolver", "full-regex-handling"] }
+anyhow = "1.0"
+base64 = "0.23"
+crossbeam-channel = "0.5"
+directories = "6.0"
+env_logger = "0.11"
+log = "0.4"
+percent-encoding = "2.3"
+rusqlite = { version = "0.44", features = ["bundled"] }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+tao = "0.38"
+thiserror = "2.0"
+ureq = { version = "3.6", default-features = false, features = ["rustls-no-provider", "platform-verifier"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "logging", "tls12"] }
+url = "2.5"
+wry = { version = "0.58", features = ["mac-proxy"] }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+gtk = "0.19"
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[lints.clippy]
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+indexing_slicing = "warn"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+strip = true
+panic = "abort"
+overflow-checks = true
+debug = false
+incremental = false

@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="referrer" content="no-referrer">
+<title>Ferrum</title>
+<link rel="stylesheet" id="theme" href="/theme.css">
+<link rel="stylesheet" href="/chrome/chrome.css">
+<script src="/chrome/icons.js" defer></script>
+<script src="/chrome/chrome.js" defer></script>
+</head>
+<body>
+<div id="titlebar">
+  <div id="tabstrip">
+    <div id="traffic-light-space"></div>
+    <div id="private-indicator" title="Private browsing" hidden><span class="ico" data-icon="private"></span></div>
+    <button class="tb-btn scroll-btn" id="scroll-left" title="Scroll tabs left" hidden><span class="ico" data-icon="chevron-left"></span></button>
+    <div id="tabs-scroll">
+      <div id="tabs" role="tablist" aria-label="Tabs"></div>
+      <button class="tb-btn" id="new-tab" title="Open a new tab (Ctrl+T)"><span class="ico" data-icon="plus"></span></button>
+    </div>
+    <button class="tb-btn scroll-btn" id="scroll-right" title="Scroll tabs right" hidden><span class="ico" data-icon="chevron-right"></span></button>
+    <div id="drag-space"></div>
+    <button class="tb-btn" id="all-tabs" title="List all tabs"><span class="ico" data-icon="chevron-down"></span></button>
+    <div id="window-controls">
+      <button class="wc" id="wc-min" title="Minimize"><span class="ico" data-icon="minimize"></span></button>
+      <button class="wc" id="wc-max" title="Maximize"><span class="ico" data-icon="maximize"></span></button>
+      <button class="wc close" id="wc-close" title="Close"><span class="ico" data-icon="win-close"></span></button>
+    </div>
+  </div>
+</div>
+<div id="nav-bar">
+  <button class="tb-btn" id="back" title="Go back one page (Alt+Left)" disabled><span class="ico" data-icon="back"></span></button>
+  <button class="tb-btn" id="forward" title="Go forward one page (Alt+Right)" disabled><span class="ico" data-icon="forward"></span></button>
+  <button class="tb-btn" id="reload" title="Reload current page (Ctrl+R)"><span class="ico" data-icon="reload"></span></button>
+  <button class="tb-btn" id="home" title="Home"><span class="ico" data-icon="home"></span></button>
+  <div class="spring"></div>
+  <div id="urlbar">
+    <div id="identity">
+      <button class="ub-btn" id="shield" title="Enhanced Tracking Protection"><span class="ico" data-icon="shield"></span></button>
+      <span class="ub-icon" id="site-icon" title=""><span class="ico" data-icon="search"></span></span>
+    </div>
+    <input id="urlbar-input" type="text" spellcheck="false" autocomplete="off" maxlength="8192" placeholder="Search or enter address" aria-label="Search or enter address">
+    <button class="ub-btn" id="reader" title="Toggle reader view" hidden><span class="ico" data-icon="reader"></span></button>
+    <button class="ub-btn" id="star" title="Bookmark this page (Ctrl+D)"><span class="ico" data-icon="star"></span></button>
+  </div>
+  <div class="spring"></div>
+  <button class="tb-btn" id="downloads" title="Downloads" hidden><span class="ico" data-icon="download"></span><span id="dl-progress"></span><span id="dl-dot"></span></button>
+  <button class="tb-btn" id="sidebar-btn" title="Show sidebars"><span class="ico" data-icon="sidebar"></span></button>
+  <button class="tb-btn" id="addons" title="Extensions"><span class="ico" data-icon="addons"></span><span id="blocked-badge" hidden></span></button>
+  <button class="tb-btn" id="menu" title="Open application menu"><span class="ico" data-icon="menu"></span></button>
+</div>
+<div id="bookmarks-bar" role="toolbar" aria-label="Bookmarks Toolbar"></div>
+</body>
+</html>
