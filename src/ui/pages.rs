@@ -294,7 +294,7 @@ fn preferences(st: &Settings) -> String {
         doh = select("doh", "Provider", &st.doh, &dohs, false),
         strict = toggle("doh_strict", st.doh_strict, "Max Protection", "Never fall back to your system resolver if secure DNS fails."),
         js = toggle("javascript", st.javascript, "Enable JavaScript", "Applies to newly loaded tabs."),
-        autoplay = toggle("autoplay", st.autoplay, "Allow media autoplay", "Applies to newly loaded tabs."),
+        autoplay = toggle("autoplay", st.autoplay, "Allow media autoplay", if cfg!(windows) { "Applies after restarting Ferrum." } else { "Applies to newly loaded tabs." }),
         filters = toggle("auto_update_filters", st.auto_update_filters, "Update filter lists automatically", "Every 4 days, downloaded through secure DNS."),
     );
     shell("Settings", "page-prefs", &body)

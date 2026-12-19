@@ -164,6 +164,8 @@ pub struct App {
     shield_refresh_at: Option<Instant>,
     next_suspend_check: Instant,
     theme_stamp: u64,
+    /// Autoplay as set when Ferrum started (see `view_autoplay`).
+    startup_autoplay: bool,
 }
 
 fn rect(x: f64, y: f64, w: f64, h: f64) -> Rect {
@@ -202,6 +204,7 @@ impl App {
         jobs: Sender<Job>,
     ) -> Self {
         let context = WebContext::new(Some(paths.webdata.clone()));
+        let startup_autoplay = shared.settings.read().map(|s| s.autoplay).unwrap_or_default();
         Self {
             shared,
             paths,
@@ -215,11 +218,20 @@ impl App {
             shield_refresh_at: None,
             next_suspend_check: Instant::now() + SUSPEND_CHECK,
             theme_stamp: 0,
+            startup_autoplay,
         }
     }
 
     fn settings(&self) -> Settings {
         self.shared.settings.read().map(|s| s.clone()).unwrap_or_default()
+    }
+
+    /// Autoplay for a new view. On Windows every view shares one WebView2
+    /// browser process whose launch arguments (autoplay among them) must be
+    /// identical for all views, or WebView2 refuses to create the view
+    /// (ERROR_INVALID_STATE). There a change applies after a restart.
+    fn view_autoplay(&self) -> bool {
+        if cfg!(windows) { self.startup_autoplay } else { self.settings().autoplay }
     }
 
     fn next_view_id(&mut self, private: bool, kind: &str) -> String {
@@ -279,7 +291,7 @@ impl App {
         let width = window.inner_size().to_logical::<f64>(window.scale_factor()).width;
         let chrome_bounds = rect(0.0, 0.0, width, ch);
         let events = self.events.clone();
-        let chrome_builder = base_builder(&self.shared, self.proxy_port, Some(&mut self.context), private, &chrome_id, chrome_bounds)
+        let chrome_builder = base_builder(&self.shared, self.proxy_port, self.view_autoplay(), Some(&mut self.context), private, &chrome_id, chrome_bounds)
             .with_url(security::internal_url("chrome/index.html"))
             .with_initialization_script(crate::shortcuts::KEY_FORWARDER_JS)
             .with_background_color(settings.theme.frame_rgba())
@@ -459,10 +471,9 @@ impl App {
         let permits = Arc::clone(&self.permits);
         let downloads = Arc::clone(&self.shared.downloads);
         let downloads2 = Arc::clone(&self.shared.downloads);
-        let mut builder = base_builder(&self.shared, self.proxy_port, Some(&mut self.context), private, &id, bounds)
+        let mut builder = base_builder(&self.shared, self.proxy_port, self.view_autoplay(), Some(&mut self.context), private, &id, bounds)
             .with_url(url)
             .with_initialization_script(content_scripts::init_script(settings.strip_tracking_params))
-            .with_autoplay(settings.autoplay)
             .with_hotkeys_zoom(true)
             .with_back_forward_navigation_gestures(true)
             .with_background_color(settings.theme.page_rgba())
@@ -856,7 +867,7 @@ impl App {
         let settings = self.settings();
         let id = self.next_view_id(private, "overlay");
         let events = self.events.clone();
-        let builder = base_builder(&self.shared, self.proxy_port, Some(&mut self.context), private, &id, rect(0.0, 0.0, 10.0, 10.0))
+        let builder = base_builder(&self.shared, self.proxy_port, self.view_autoplay(), Some(&mut self.context), private, &id, rect(0.0, 0.0, 10.0, 10.0))
             .with_url(security::internal_url("chrome/popup.html"))
             .with_initialization_script(crate::shortcuts::KEY_FORWARDER_JS)
             .with_visible(false)
@@ -970,7 +981,7 @@ impl App {
             let settings = self.settings();
             let events = self.events.clone();
             let sidebar_url = url.clone();
-            let builder = base_builder(&self.shared, self.proxy_port, Some(&mut self.context), private, &id, rect(0.0, 0.0, ui::SIDEBAR_WIDTH, 100.0))
+            let builder = base_builder(&self.shared, self.proxy_port, self.view_autoplay(), Some(&mut self.context), private, &id, rect(0.0, 0.0, ui::SIDEBAR_WIDTH, 100.0))
                 .with_url(url)
                 .with_background_color(settings.theme.page_rgba())
                 .with_navigation_handler(move |u| security::same_internal_resource(&u, &sidebar_url))
@@ -1835,23 +1846,32 @@ impl App {
 fn base_builder<'a>(
     shared: &Arc<Shared>,
     proxy_port: u16,
+    autoplay: bool,
     ctx: Option<&'a mut WebContext>,
     private: bool,
     id: &'a str,
     bounds: Rect,
 ) -> WebViewBuilder<'a> {
+    // Windows: private views also use the profile's data folder (WebView2's
+    // InPrivate mode keeps nothing from them); without one WebView2 would
+    // write next to the exe, and a second folder would need a second
+    // browser process. Elsewhere a private view gets its own ephemeral store.
+    let use_context = !private || cfg!(windows);
     let register_protocol = match &ctx {
-        Some(c) if cfg!(target_os = "linux") && !private => !c.is_custom_protocol_registered(security::INTERNAL_SCHEME),
+        Some(c) if cfg!(target_os = "linux") && use_context => !c.is_custom_protocol_registered(security::INTERNAL_SCHEME),
         _ => true,
     };
     let mut b = match ctx {
-        Some(c) if !private => WebViewBuilder::new_with_web_context(c),
+        Some(c) if use_context => WebViewBuilder::new_with_web_context(c),
         _ => WebViewBuilder::new(),
     };
     b = b
         .with_id(id)
         .with_bounds(bounds)
         .with_incognito(private)
+        // Always explicit: wry defaults to autoplay on, and on Windows every
+        // view must launch WebView2 with the same arguments.
+        .with_autoplay(autoplay)
         .with_proxy_config(ProxyConfig::Http(ProxyEndpoint { host: "127.0.0.1".into(), port: proxy_port.to_string() }))
         .with_devtools(cfg!(debug_assertions))
         .with_clipboard(false)
