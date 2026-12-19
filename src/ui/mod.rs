@@ -17,7 +17,8 @@ use crate::downloads::DownloadList;
 use crate::net::NetPolicy;
 use crate::storage::Storage;
 
-pub const CHROME_HTML: &str = include_str!("chrome.html");
+pub const GLASS_CSS: &str = include_str!("glass.css");
+const CHROME_HTML: &str = include_str!("chrome.html");
 pub const CHROME_CSS: &str = include_str!("chrome.css");
 pub const CHROME_JS: &str = include_str!("chrome.js");
 pub const POPUP_HTML: &str = include_str!("popup.html");
@@ -110,7 +111,7 @@ pub fn serve(shared: &Shared, view: &str, req: &Request<Vec<u8>>) -> Response<Co
         "chrome/icons.js" | "icons.js" => static_asset(ICONS_JS, js),
         "pages.css" => static_asset(PAGES_CSS, css),
         "pages.js" => static_asset(PAGES_JS, js),
-        "theme.css" => respond(StatusCode::OK, css, Cow::Owned(theme.css().into_bytes()), csp),
+        "theme.css" => respond(StatusCode::OK, css, Cow::Owned((theme.css() + GLASS_CSS).into_bytes()), csp),
         _ => match pages::render(shared, path, query, private) {
             Some(body) => respond(StatusCode::OK, html, Cow::Owned(body.into_bytes()), csp),
             None => not_found(),

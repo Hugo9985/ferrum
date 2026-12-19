@@ -1,0 +1,23 @@
+/* Liquid glass layer: frosted translucent surfaces over a slowly drifting
+   accent gradient, plus spring-like motion. Appended to theme.css. */
+html body { background: radial-gradient(120% 140% at 10% 0%, color-mix(in srgb, var(--accent) 28%, transparent), transparent 60%),
+  radial-gradient(120% 140% at 90% 100%, color-mix(in srgb, #a77bff 24%, transparent), transparent 60%), var(--frame);
+  background-size: 200% 200%; animation: fe-drift 24s ease-in-out infinite alternate; }
+html #tabstrip, html #nav-bar, html #bookmarks-bar { background: transparent; }
+html .tab, html #urlbar, html #panel, html .tile, html .search, html .group, html .addon-card, html .stat {
+  background: color-mix(in srgb, var(--toolbar, #fff) 38%, transparent);
+  backdrop-filter: blur(18px) saturate(170%); -webkit-backdrop-filter: blur(18px) saturate(170%);
+  border: 1px solid rgba(255,255,255,.22);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 8px 24px rgba(0,0,0,.18); }
+html .tile, html .group, html .addon-card, html .stat { border-radius: 16px; }
+html .tab, html .tile, html .tb-btn, html .ub-btn, html .p-item, html button {
+  transition: transform .35s cubic-bezier(.34,1.56,.64,1), background .2s, box-shadow .2s; }
+html .tab:hover, html .tile:hover, html .tb-btn:hover { transform: translateY(-1px) scale(1.03); }
+html .tab:active, html .tile:active, html .tb-btn:active, html button:active { transform: scale(.96); }
+html .tab, html .tile, html #panel { animation: fe-pop .38s cubic-bezier(.34,1.56,.64,1) both; }
+html .tile:nth-child(2) { animation-delay: .04s } html .tile:nth-child(3) { animation-delay: .08s }
+html .tile:nth-child(4) { animation-delay: .12s } html .tile:nth-child(n+5) { animation-delay: .16s }
+html #urlbar:focus-within { box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 45%, transparent), 0 10px 30px rgba(0,0,0,.25); }
+@keyframes fe-pop { from { opacity: 0; transform: translateY(6px) scale(.94); } }
+@keyframes fe-drift { from { background-position: 0% 0%; } to { background-position: 100% 100%; } }
+@media (prefers-reduced-motion: reduce) { html *, html body { animation: none !important; transition: none !important; } }
