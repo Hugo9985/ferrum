@@ -8,11 +8,17 @@ macOS) behind a Proton-style UI.
 
 Prebuilt binaries are on the [Releases page](https://github.com/Hugo9985/ferrum/releases).
 
-- **Windows x64:** unzip `ferrum-0.1.0-windows-x64.zip` and run `ferrum.exe`.
-  Keep `WebView2Loader.dll` in the same folder. Needs the WebView2 runtime
+Each release has archives for Windows x64, Linux x64 and macOS (Apple
+silicon), built by GitHub Actions (`.github/workflows/release.yml`), plus
+`SHA256SUMS`.
+
+- **Windows:** unzip and run `ferrum.exe`. If the folder contains
+  `WebView2Loader.dll`, keep it next to the exe. Needs the WebView2 runtime
   (included in Windows 11).
-- **Linux x64:** extract `ferrum-0.1.0-linux-x64.tar.gz` and run `ferrum`.
-  Needs WebKitGTK 4.1 (`libwebkit2gtk-4.1-0`).
+- **Linux:** extract and run `ferrum`. Needs WebKitGTK 4.1
+  (`libwebkit2gtk-4.1-0`).
+- **macOS:** extract and run `ferrum`. The binary is unsigned, so macOS asks
+  for confirmation on first launch (right-click, then Open).
 
 ## Build
 

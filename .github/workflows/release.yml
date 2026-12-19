@@ -1,0 +1,97 @@
+name: Release
+
+# Builds Ferrum on Linux, Windows and macOS, runs the tests, and publishes
+# the binaries as a GitHub release. Runs on a pushed version tag (v*), or by
+# hand from the Actions tab with the tag to create.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to create (e.g. v0.1.0)"
+        required: true
+        default: "v0.1.0"
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-22.04
+            name: linux-x64
+          - os: windows-latest
+            name: windows-x64
+          - os: macos-14
+            name: macos-arm64
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Install Linux dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev libsoup-3.0-dev libxdo-dev
+
+      - name: Test
+        run: cargo test --locked
+
+      - name: Build
+        run: cargo build --release --locked
+
+      - name: Package (Linux / macOS)
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          mkdir -p dist/ferrum
+          cp target/release/ferrum README.md dist/ferrum/
+          tar -C dist -czf "ferrum-${{ matrix.name }}.tar.gz" ferrum
+
+      - name: Package (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force dist/ferrum | Out-Null
+          Copy-Item target/release/ferrum.exe, README.md dist/ferrum/
+          # Ship the WebView2 loader if the build links it dynamically.
+          $dll = Get-ChildItem -Recurse target/release/build -Filter WebView2Loader.dll |
+            Where-Object { $_.FullName -match '\\x64\\' } | Select-Object -First 1
+          if ($dll) { Copy-Item $dll.FullName dist/ferrum/ }
+          Compress-Archive -Path dist/ferrum -DestinationPath "ferrum-${{ matrix.name }}.zip"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ferrum-${{ matrix.name }}
+          path: ferrum-${{ matrix.name }}.*
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Checksums
+        run: cd dist && sha256sum * > SHA256SUMS && cat SHA256SUMS
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.event.inputs.tag || github.ref_name }}
+          name: Ferrum ${{ github.event.inputs.tag || github.ref_name }}
+          target_commitish: ${{ github.sha }}
+          generate_release_notes: true
+          files: dist/*
